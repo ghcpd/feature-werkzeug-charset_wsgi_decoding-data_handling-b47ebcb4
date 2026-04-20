@@ -1,0 +1,64 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pallets/werkzeug
+- Local repo: /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_goldeneye_i6h4qaug/repo  (read & edit files here)
+- Docker container: bugbash-e9790ca8  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Non-ASCII URL paths are garbled after upgrading to latest version
+
+Hi, I just upgraded werkzeug to the latest development version and my application that serves content with Japanese, Chinese, and other non-Latin URLs is now completely broken.
+
+### What I'm seeing
+
+I have routes that use non-ASCII characters in the URL path, for example paths with Japanese text like `/道具` or `/ユーザー`. After the upgrade, the routing still matches the correct endpoint, but the captured arguments are coming through as mojibake — the text looks like garbled Latin characters instead of the original CJK characters. Something like `é\x81\x93å\x85·` instead of `道具`.
+
+This affects any URL that contains characters outside basic ASCII. European accented characters like `ä`, `ö`, `ü` in paths also seem affected.
+
+### What I was doing
+
+I have a pretty standard werkzeug routing setup with a `Map` and `Rule` objects, using `bind_to_environ` to match incoming requests. The routes use converters to capture path segments, and some of those segments contain Unicode text. This all worked perfectly before the upgrade.
+
+I'm running this behind Gunicorn on Ubuntu 22.04, Python 3.11.
+
+### What I expected
+
+The matched arguments should contain the correct Unicode characters, same as before the upgrade. My templates render these values directly and now they show garbage characters to users instead of proper text.
+
+### What I think might be going on
+
+I'm not totally sure, but maybe something changed with how the WSGI layer handles encoding? I've seen similar issues before when there's a mismatch between what encoding the server uses and what the framework expects. Could it be related to a Python version thing, or maybe some new charset configuration that changed the default? My `LANG` environment variable is set to `en_US.UTF-8` and I haven't changed anything on the server side.
+
+This is pretty urgent for us since our entire site serves content in Japanese and Korean and all the URLs are broken right now. Users are seeing garbled text everywhere.
+
+Thanks for looking into this!
+
+## Setup (if needed)
+```bash
+docker exec bugbash-e9790ca8 bash -c "cd /repo && pip install -e '.[dev]'"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_goldeneye_i6h4qaug/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-e9790ca8 bash -c "cd /repo && python3 -m pytest tests/test_routing.py::TestDefaultSubdomain::test_match_args tests/test_routing.py::TestSubdomainMatching::test_match_args tests/test_test.py::test_builder_from_environ tests/test_test.py::test_correct_encoding tests/test_wrappers.py::test_request_repr -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_goldeneye_i6h4qaug/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_goldeneye_i6h4qaug/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-e9790ca8 bash -c "cd /repo && python3 -m pytest tests/test_routing.py::TestDefaultSubdomain::test_match_args tests/test_routing.py::TestSubdomainMatching::test_match_args tests/test_test.py::test_builder_from_environ tests/test_test.py::test_correct_encoding tests/test_wrappers.py::test_request_repr -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_goldeneye_i6h4qaug/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
