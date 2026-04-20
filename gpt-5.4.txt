@@ -1,0 +1,1855 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `f850ec43-0698-4053-83d5-dd1291fe27cb`  
+> - **Started:** 4/20/2026, 7:44:32 AM  
+> - **Duration:** 1m 44s  
+> - **Exported:** 4/20/2026, 7:46:16 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_debbf02d.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### 💬 Copilot
+
+I’m pulling in the task brief first, then I’ll inspect the relevant code and execute the fix end to end.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_debbf02d.txt.**
+
+/tmp/prompt_debbf02d.txt
+
+<details>
+<summary>65 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pallets/werkzeug
+7. - Local repo: /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo  (read & edit files here)
+8. - Docker container: bugbash-c690c3c8  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Non-ASCII URL paths are garbled after upgrading to latest version
+12. 
+13. Hi, I just upgraded werkzeug to the latest development version and my application that serves content with Japanese, Chinese, and other non-Latin URLs is now completely broken.
+14. 
+15. ### What I'm seeing
+16. 
+17. I have routes that use non-ASCII characters in the URL path, for example paths with Japanese text like `/道具` or `/ユーザー`. After the upgrade, the routing still matches the correct endpoint, but the captured arguments are coming through as mojibake — the text looks like garbled Latin characters instead of the original CJK characters. Something like `é\x81\x93å\x85·` instead of `道具`.
+18. 
+19. This affects any URL that contains characters outside basic ASCII. European accented characters like `ä`, `ö`, `ü` in paths also seem affected.
+20. 
+21. ### What I was doing
+22. 
+23. I have a pretty standard werkzeug routing setup with a `Map` and `Rule` objects, using `bind_to_environ` to match incoming requests. The routes use converters to capture path segments, and some of those segments contain Unicode text. This all worked perfectly before the upgrade.
+24. 
+25. I'm running this behind Gunicorn on Ubuntu 22.04, Python 3.11.
+26. 
+27. ### What I expected
+28. 
+29. The matched arguments should contain the correct Unicode characters, same as before the upgrade. My templates render these values directly and now they show garbage characters to users instead of proper text.
+30. 
+31. ### What I think might be going on
+32. 
+33. I'm not totally sure, but maybe something changed with how the WSGI layer handles encoding? I've seen similar issues before when there's a mismatch between what encoding the server uses and what the framework expects. Could it be related to a Python version thing, or maybe some new charset configuration that changed the default? My `LANG` environment variable is set to `en_US.UTF-8` and I haven't changed anything on the server side.
+34. 
+35. This is pretty urgent for us since our entire site serves content in Japanese and Korean and all the URLs are broken right now. Users are seeing garbled text everywhere.
+36. 
+37. Thanks for looking into this!
+38. 
+39. ## Setup (if needed)
+40. ```bash
+41. docker exec bugbash-c690c3c8 bash -c "cd /repo && pip install -e '.[dev]'"
+42. ```
+43. 
+44. ## Testing
+45. Files are bind-mounted — edits in /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo are immediately visible
+46. in the container. No sync step is needed.
+47. ```bash
+48. docker exec bugbash-c690c3c8 bash -c "cd /repo && python3 -m pytest tests/test_routing.py::TestDefaultSubdomain::test_match_args tests/test_routing.py::TestSubdomainMatching::test_match_args tests/test_test.py::test_builder_from_environ tests/test_test.py::test_correct_encoding tests/test_wrappers.py::test_request_repr -xvs"
+49. ```
+50. 
+51. ## Workflow
+52. 1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo.
+53.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+54. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+55. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo.
+56. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+57.    docker exec bugbash-c690c3c8 bash -c "cd /repo && python3 -m pytest tests/test_routing.py::TestDefaultSubdomain::test_match_args tests/test_routing.py::TestSubdomainMatching::test_match_args tests/test_test.py::test_builder_from_environ tests/test_test.py::test_correct_encoding tests/test_wrappers.py::test_request_repr -xvs"
+58. 5. **Iterate** until all tests pass.
+59. 6. **Final Patch**: Run `cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo && git diff` to output the final patch.
+60. 
+61. IMPORTANT:
+62. - Only modify files necessary to fix the bug.
+63. - Do NOT refactor or change unrelated code.
+64. - Ensure ALL existing tests still pass.
+65.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 13s</sub>
+
+### 💬 Copilot
+
+I found the likely area: request path decoding between WSGI and routing. I’m checking the routing and WSGI path helpers together so the fix stays minimal.
+
+---
+
+<sub>⏱️ 13s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "bind_to_environ|get_path_info|PATH_INFO|wsgi.*charset|charset",
+  "path": "/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>6 lines</summary>
+
+```
+Output too large to read at once (21.2 KB). Saved to: /tmp/copilot-tool-output-1776671086480-2f7485.txt
+Consider using tools like grep (for searching), head/tail (for viewing start/end), view with view_range (for specific sections), or jq (for JSON) to examine portions of the output.
+
+Preview (first 500 chars):
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/http.py:287:        dump_options_header("text/html", {"charset": "UTF-8"})
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/http.py:288:        'text/html; charset=UTF-8'
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/http.py:462:    This handles charsets for values
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 13s</sub>
+
+### ✅ `glob`
+
+**/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo**
+
+"src/**/*.py" in /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo
+
+<details>
+<summary>52 matches</summary>
+
+```
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/http.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/utils.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/security.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/middleware/profiler.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/middleware/__init__.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/middleware/dispatcher.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/middleware/proxy_fix.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/middleware/http_proxy.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/middleware/lint.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/middleware/shared_data.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/serving.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/routing/rules.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/routing/matcher.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/routing/converters.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/routing/__init__.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/routing/map.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/routing/exceptions.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/_reloader.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wsgi.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/__init__.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/debug/console.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/debug/__init__.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/debug/repr.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/debug/tbtools.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/testapp.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/user_agent.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/_internal.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/sansio/multipart.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/sansio/http.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/sansio/utils.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/sansio/request.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/sansio/__init__.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/sansio/response.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/local.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/exceptions.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/formparser.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/urls.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/datastructures/cache_control.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/datastructures/headers.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/datastructures/range.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/datastructures/file_storage.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/datastructures/accept.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/datastructures/auth.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/datastructures/etag.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/datastructures/__init__.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/datastructures/structures.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/datastructures/csp.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/datastructures/mixins.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wrappers/request.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wrappers/__init__.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wrappers/response.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/routing/map.py.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/routing/map.py (lines 300-430)
+
+<details>
+<summary>131 lines</summary>
+
+```
+300. 
+301.         .. versionchanged:: 3.2
+302.             If ``server_name`` is not a suffix of ``Host``,
+303.             :attr:`default_subdomain` is used rather than ``"<invalid>"``.
+304. 
+305.         .. versionchanged:: 3.2
+306.             ``subdomain_matching`` can be disabled.
+307. 
+308.         .. versionchanged:: 3.2
+309.             ``server_name`` is ignored if ``host_matching`` is enabled.
+310. 
+311.         .. versionchanged:: 3.2
+312.             If the ``environ`` argument is a ``Request``, access ``request.host``
+313.             to validate``request.trusted_hosts``.
+314. 
+315.         .. versionchanged:: 1.0.0
+316.             If ``server_name`` specifies port 443, it will match if the scheme
+317.             is ``https`` and ``Host`` does not specify a port.
+318. 
+319.         .. versionchanged:: 1.0
+320.             A warning is shown when ``server_name`` is not a suffix of ``Host``.
+321. 
+322.         .. versionchanged:: 0.8
+323.             ``"<invalid>"`` is used as the subdomain if ``server_name`` is not a
+324.             suffix of ``Host``, rather than raising ``ValueError``.
+325. 
+326.         .. versionchanged:: 0.5
+327.             Removed the ``calculate_subdomain`` parameter which was not used.
+328.         """
+329.         if isinstance(environ, Request):
+330.             # accessing request.host triggers trusted_hosts validation
+331.             wsgi_server_name = environ.host.lower()
+332.             env = environ.environ
+333.         else:
+334.             wsgi_server_name = get_host(environ).lower()
+335.             env = environ
+336. 
+337.         scheme = env["wsgi.url_scheme"]
+338.         upgrade = any(
+339.             v.strip() == "upgrade"
+340.             for v in env.get("HTTP_CONNECTION", "").lower().split(",")
+341.         )
+342. 
+343.         if upgrade and env.get("HTTP_UPGRADE", "").lower() == "websocket":
+344.             scheme = "wss" if scheme == "https" else "ws"
+345. 
+346.         if server_name is None or self.host_matching:
+347.             server_name = wsgi_server_name
+348.         else:
+349.             server_name = server_name.lower()
+350. 
+351.             # strip standard port to match get_host()
+352.             if scheme in {"http", "ws"} and server_name.endswith(":80"):
+353.                 server_name = server_name[:-3]
+354.             elif scheme in {"https", "wss"} and server_name.endswith(":443"):
+355.                 server_name = server_name[:-4]
+356. 
+357.         if subdomain is None and self.subdomain_matching:
+358.             cur_server_name = wsgi_server_name.split(".")
+359.             real_server_name = server_name.split(".")
+360.             offset = -len(real_server_name)
+361. 
+362.             if cur_server_name[offset:] != real_server_name:
+363.                 # Host does not have server_name as a suffix. This can happen if
+364.                 # the server was accessed by IP, or other names point to it in
+365.                 # DNS. bind will use default_subdomain.
+366.                 warnings.warn(
+367.                     "Couldn't determine current subdomain, but subdomain"
+368.                     " matching is enabled. Using configured default"
+369.                     f" {self.default_subdomain!r}.\n"
+370.                     f"Current server name {wsgi_server_name!r} isn't under"
+371.                     f" configured server name {server_name!r}.",
+372.                     stacklevel=2,
+373.                 )
+374.             else:
+375.                 # Remove server_name as a suffix from Host to get the subdomain.
+376.                 subdomain = ".".join(cur_server_name[:offset])
+377. 
+378.         return self.bind(
+379.             url_scheme=scheme,
+380.             subdomain=subdomain,
+381.             server_name=server_name,
+382.             default_method=env["REQUEST_METHOD"],
+383.             script_name=_get_wsgi_string(env, "SCRIPT_NAME"),
+384.             path_info=_get_wsgi_string(env, "PATH_INFO"),
+385.             query_args=_get_wsgi_string(env, "QUERY_STRING"),
+386.         )
+387. 
+388.     def update(self) -> None:
+389.         """Called before matching and building to keep the compiled rules
+390.         in the correct order after things changed.
+391.         """
+392.         if not self._remap:
+393.             return
+394. 
+395.         with self._remap_lock:
+396.             if not self._remap:
+397.                 return
+398. 
+399.             self._matcher.update()
+400.             for rules in self._rules_by_endpoint.values():
+401.                 rules.sort(key=lambda x: x.build_compare_key())
+402.             self._remap = False
+403. 
+404.     def __repr__(self) -> str:
+405.         rules = self.iter_rules()
+406.         return f"{type(self).__name__}({pformat(list(rules))})"
+407. 
+408. 
+409. def _get_wsgi_string(env: WSGIEnvironment, name: str) -> str | None:
+410.     val = env.get(name)
+411. 
+412.     if val is not None:
+413.         return _wsgi_decoding_dance(val)
+414. 
+415.     return None
+416. 
+417. 
+418. class MapAdapter:
+419.     """Returned by :meth:`Map.bind` or :meth:`Map.bind_to_environ` and does
+420.     the URL matching and building based on runtime information.
+421.     """
+422. 
+423.     def __init__(
+424.         self,
+425.         map: Map,
+426.         server_name: str,
+427.         script_name: str,
+428.         subdomain: str | None,
+429.         url_scheme: str,
+430.         path_info: str,
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wsgi.py.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wsgi.py (lines 1-220)
+
+<details>
+<summary>220 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. import io
+4. import typing as t
+5. from functools import partial
+6. from functools import update_wrapper
+7. 
+8. from .exceptions import ClientDisconnected
+9. from .exceptions import RequestEntityTooLarge
+10. from .sansio import utils as _sansio_utils
+11. from .sansio.utils import host_is_trusted  # noqa: F401 # Imported as part of API
+12. 
+13. if t.TYPE_CHECKING:
+14.     from _typeshed.wsgi import WSGIApplication
+15.     from _typeshed.wsgi import WSGIEnvironment
+16. 
+17. 
+18. def responder(f: t.Callable[..., WSGIApplication]) -> WSGIApplication:
+19.     """Marks a function as responder.  Decorate a function with it and it
+20.     will automatically call the return value as WSGI application.
+21. 
+22.     Example::
+23. 
+24.         @responder
+25.         def application(environ, start_response):
+26.             return Response('Hello World!')
+27.     """
+28.     return update_wrapper(lambda *a: f(*a)(*a[-2:]), f)
+29. 
+30. 
+31. def get_current_url(
+32.     environ: WSGIEnvironment,
+33.     root_only: bool = False,
+34.     strip_querystring: bool = False,
+35.     host_only: bool = False,
+36.     trusted_hosts: t.Collection[str] | None = None,
+37. ) -> str:
+38.     """Recreate the URL for a request from the parts in a WSGI
+39.     environment.
+40. 
+41.     The URL is an IRI, not a URI, so it may contain Unicode characters.
+42.     Use :func:`~werkzeug.urls.iri_to_uri` to convert it to ASCII.
+43. 
+44.     :param environ: The WSGI environment to get the URL parts from.
+45.     :param root_only: Only build the root path, don't include the
+46.         remaining path or query string.
+47.     :param strip_querystring: Don't include the query string.
+48.     :param host_only: Only build the scheme and host.
+49.     :param trusted_hosts: A list of trusted host names to validate the
+50.         host against.
+51.     """
+52.     parts = {
+53.         "scheme": environ["wsgi.url_scheme"],
+54.         "host": get_host(environ, trusted_hosts),
+55.     }
+56. 
+57.     if not host_only:
+58.         parts["root_path"] = environ.get("SCRIPT_NAME", "")
+59. 
+60.         if not root_only:
+61.             parts["path"] = environ.get("PATH_INFO", "")
+62. 
+63.             if not strip_querystring:
+64.                 parts["query_string"] = environ.get("QUERY_STRING", "").encode("latin1")
+65. 
+66.     return _sansio_utils.get_current_url(**parts)
+67. 
+68. 
+69. def _get_server(
+70.     environ: WSGIEnvironment,
+71. ) -> tuple[str, int | None] | None:
+72.     name = environ.get("SERVER_NAME")
+73. 
+74.     if name is None:
+75.         return None
+76. 
+77.     try:
+78.         port: int | None = int(environ.get("SERVER_PORT", None))  # type: ignore[arg-type]
+79.     except (TypeError, ValueError):
+80.         # unix socket
+81.         port = None
+82. 
+83.     return name, port
+84. 
+85. 
+86. def get_host(
+87.     environ: WSGIEnvironment, trusted_hosts: t.Collection[str] | None = None
+88. ) -> str:
+89.     """Get and validate a request's ``host:port`` based on the values in the
+90.     given WSGI environ.
+91. 
+92.     The ``Host`` header sent by the client is preferred. Otherwise, the server's
+93.     configured address is used. If the server address is a Unix socket, it is
+94.     ignored. The port is omitted if it matches the standard HTTP or HTTPS ports.
+95. 
+96.     The value is passed through :func:`host_is_trusted`. The host must be made
+97.     up of valid characters, but this does not check validity beyond that. If a
+98.     list of trusted domains is given, the domain must match one.
+99. 
+100.     :param environ: The WSGI environ.
+101.     :param trusted_hosts: A list of trusted domains to match. These should
+102.         already be IDNA encoded, but will be encoded if needed. The port is
+103.         ignored for this check. If a name starts with a dot it will match as a
+104.         suffix, accepting all subdomains. If empty or ``None``, all domains are
+105.         allowed.
+106. 
+107.     :return: Host, with port if necessary.
+108.     :raise .SecurityError: If the host is not trusted.
+109. 
+110.     .. versionchanged:: 3.2
+111.         The characters of the host value are validated. The empty string is no
+112.         longer allowed if no header value is available.
+113. 
+114.     .. versionchanged:: 3.2
+115.         When using the server address, Unix sockets are ignored.
+116. 
+117.     .. versionchanged:: 3.1.3
+118.         If ``SERVER_NAME`` is IPv6, it is wrapped in ``[]``.
+119.     """
+120.     return _sansio_utils.get_host(
+121.         environ["wsgi.url_scheme"],
+122.         environ.get("HTTP_HOST"),
+123.         _get_server(environ),
+124.         trusted_hosts,
+125.     )
+126. 
+127. 
+128. def get_content_length(environ: WSGIEnvironment) -> int | None:
+129.     """Return the ``Content-Length`` header value as an int. If the header is not given
+130.     or the ``Transfer-Encoding`` header is ``chunked``, ``None`` is returned to indicate
+131.     a streaming request. If the value is not an integer, or negative, 0 is returned.
+132. 
+133.     :param environ: The WSGI environ to get the content length from.
+134. 
+135.     .. versionadded:: 0.9
+136.     """
+137.     return _sansio_utils.get_content_length(
+138.         http_content_length=environ.get("CONTENT_LENGTH"),
+139.         http_transfer_encoding=environ.get("HTTP_TRANSFER_ENCODING"),
+140.     )
+141. 
+142. 
+143. def get_input_stream(
+144.     environ: WSGIEnvironment,
+145.     safe_fallback: bool = True,
+146.     max_content_length: int | None = None,
+147. ) -> t.IO[bytes]:
+148.     """Return the WSGI input stream, wrapped so that it may be read safely without going
+149.     past the ``Content-Length`` header value or ``max_content_length``.
+150. 
+151.     If ``Content-Length`` exceeds ``max_content_length``, a
+152.     :exc:`RequestEntityTooLarge`` ``413 Content Too Large`` error is raised.
+153. 
+154.     If the WSGI server sets ``environ["wsgi.input_terminated"]``, it indicates that the
+155.     server handles terminating the stream, so it is safe to read directly. For example,
+156.     a server that knows how to handle chunked requests safely would set this.
+157. 
+158.     If ``max_content_length`` is set, it can be enforced on streams if
+159.     ``wsgi.input_terminated`` is set. Otherwise, an empty stream is returned unless the
+160.     user explicitly disables this safe fallback.
+161. 
+162.     If the limit is reached before the underlying stream is exhausted (such as a file
+163.     that is too large, or an infinite stream), the remaining contents of the stream
+164.     cannot be read safely. Depending on how the server handles this, clients may show a
+165.     "connection reset" failure instead of seeing the 413 response.
+166. 
+167.     :param environ: The WSGI environ containing the stream.
+168.     :param safe_fallback: Return an empty stream when ``Content-Length`` is not set.
+169.         Disabling this allows infinite streams, which can be a denial-of-service risk.
+170.     :param max_content_length: The maximum length that content-length or streaming
+171.         requests may not exceed.
+172. 
+173.     .. versionchanged:: 2.3.2
+174.         ``max_content_length`` is only applied to streaming requests if the server sets
+175.         ``wsgi.input_terminated``.
+176. 
+177.     .. versionchanged:: 2.3
+178.         Check ``max_content_length`` and raise an error if it is exceeded.
+179. 
+180.     .. versionadded:: 0.9
+181.     """
+182.     stream = t.cast(t.IO[bytes], environ["wsgi.input"])
+183.     content_length = get_content_length(environ)
+184. 
+185.     if content_length is not None and max_content_length is not None:
+186.         if content_length > max_content_length:
+187.             raise RequestEntityTooLarge()
+188. 
+189.     # A WSGI server can set this to indicate that it terminates the input stream. In
+190.     # that case the stream is safe without wrapping, or can enforce a max length.
+191.     if "wsgi.input_terminated" in environ:
+192.         if max_content_length is not None:
+193.             # If this is moved above, it can cause the stream to hang if a read attempt
+194.             # is made when the client sends no data. For example, the development server
+195.             # does not handle buffering except for chunked encoding.
+196.             return t.cast(
+197.                 t.IO[bytes], LimitedStream(stream, max_content_length, is_max=True)
+198.             )
+199. 
+200.         return stream
+201. 
+202.     # No limit given, return an empty stream unless the user explicitly allows the
+203.     # potentially infinite stream. An infinite stream is dangerous if it's not expected,
+204.     # as it can tie up a worker indefinitely.
+205.     if content_length is None:
+206.         return io.BytesIO() if safe_fallback else stream
+207. 
+208.     return t.cast(t.IO[bytes], LimitedStream(stream, content_length))
+209. 
+210. 
+211. def get_path_info(environ: WSGIEnvironment) -> str:
+212.     """Return ``PATH_INFO`` from  the WSGI environment.
+213. 
+214.     :param environ: WSGI environment to get the path from.
+215. 
+216.     .. versionchanged:: 3.0
+217.         The ``charset`` and ``errors`` parameters were removed.
+218. 
+219.     .. versionadded:: 0.9
+220.     """
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py (lines 1-260)
+
+<details>
+<summary>260 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. import dataclasses
+4. import json
+5. import mimetypes
+6. import sys
+7. import typing as t
+8. from collections import defaultdict
+9. from datetime import datetime
+10. from io import BytesIO
+11. from itertools import chain
+12. from random import random
+13. from tempfile import TemporaryFile
+14. from time import time
+15. from types import TracebackType
+16. from urllib.parse import unquote
+17. from urllib.parse import urlsplit
+18. from urllib.parse import urlunsplit
+19. 
+20. from ._internal import _get_environ
+21. from ._internal import _wsgi_decoding_dance
+22. from ._internal import _wsgi_encoding_dance
+23. from .datastructures import Authorization
+24. from .datastructures import CallbackDict
+25. from .datastructures import CombinedMultiDict
+26. from .datastructures import EnvironHeaders
+27. from .datastructures import FileMultiDict
+28. from .datastructures import Headers
+29. from .datastructures import MultiDict
+30. from .http import dump_cookie
+31. from .http import dump_options_header
+32. from .http import parse_cookie
+33. from .http import parse_date
+34. from .http import parse_options_header
+35. from .sansio.multipart import Data
+36. from .sansio.multipart import Epilogue
+37. from .sansio.multipart import Field
+38. from .sansio.multipart import File
+39. from .sansio.multipart import MultipartEncoder
+40. from .sansio.multipart import Preamble
+41. from .urls import _urlencode
+42. from .urls import iri_to_uri
+43. from .utils import cached_property
+44. from .utils import get_content_type
+45. from .wrappers.request import Request
+46. from .wrappers.response import Response
+47. from .wsgi import ClosingIterator
+48. from .wsgi import get_current_url
+49. 
+50. if t.TYPE_CHECKING:
+51.     import typing_extensions as te
+52.     from _typeshed.wsgi import WSGIApplication
+53.     from _typeshed.wsgi import WSGIEnvironment
+54. 
+55. 
+56. def stream_encode_multipart(
+57.     data: t.Mapping[str, t.Any],
+58.     use_tempfile: bool = True,
+59.     threshold: int = 1024 * 500,
+60.     boundary: str | None = None,
+61. ) -> tuple[t.IO[bytes], int, str]:
+62.     """Encode a dict of values (either strings or file descriptors or
+63.     :class:`FileStorage` objects.) into a multipart encoded string stored
+64.     in a file descriptor.
+65. 
+66.     .. versionchanged:: 3.0
+67.         The ``charset`` parameter was removed.
+68.     """
+69.     if boundary is None:
+70.         boundary = f"---------------WerkzeugFormPart_{time()}{random()}"
+71. 
+72.     stream: t.IO[bytes] = BytesIO()
+73.     total_length = 0
+74.     on_disk = False
+75.     write_binary: t.Callable[[bytes], int]
+76. 
+77.     if use_tempfile:
+78. 
+79.         def write_binary(s: bytes) -> int:
+80.             nonlocal stream, total_length, on_disk
+81. 
+82.             if on_disk:
+83.                 return stream.write(s)
+84.             else:
+85.                 length = len(s)
+86. 
+87.                 if length + total_length <= threshold:
+88.                     stream.write(s)
+89.                 else:
+90.                     new_stream = t.cast(t.IO[bytes], TemporaryFile("wb+"))
+91.                     new_stream.write(stream.getvalue())  # type: ignore
+92.                     new_stream.write(s)
+93.                     stream = new_stream
+94.                     on_disk = True
+95. 
+96.                 total_length += length
+97.                 return length
+98. 
+99.     else:
+100.         write_binary = stream.write
+101. 
+102.     encoder = MultipartEncoder(boundary.encode())
+103.     write_binary(encoder.send_event(Preamble(data=b"")))
+104.     for key, value in _iter_data(data):
+105.         reader = getattr(value, "read", None)
+106.         if reader is not None:
+107.             filename = getattr(value, "filename", getattr(value, "name", None))
+108.             content_type = getattr(value, "content_type", None)
+109.             if content_type is None:
+110.                 content_type = (
+111.                     filename
+112.                     and mimetypes.guess_type(filename)[0]
+113.                     or "application/octet-stream"
+114.                 )
+115.             headers = value.headers
+116.             headers.update([("Content-Type", content_type)])
+117.             if filename is None:
+118.                 write_binary(encoder.send_event(Field(name=key, headers=headers)))
+119.             else:
+120.                 write_binary(
+121.                     encoder.send_event(
+122.                         File(name=key, filename=filename, headers=headers)
+123.                     )
+124.                 )
+125.             while True:
+126.                 chunk = reader(16384)
+127. 
+128.                 if not chunk:
+129.                     write_binary(encoder.send_event(Data(data=chunk, more_data=False)))
+130.                     break
+131. 
+132.                 write_binary(encoder.send_event(Data(data=chunk, more_data=True)))
+133.         else:
+134.             if not isinstance(value, str):
+135.                 value = str(value)
+136.             write_binary(encoder.send_event(Field(name=key, headers=Headers())))
+137.             write_binary(encoder.send_event(Data(data=value.encode(), more_data=False)))
+138. 
+139.     write_binary(encoder.send_event(Epilogue(data=b"")))
+140. 
+141.     length = stream.tell()
+142.     stream.seek(0)
+143.     return stream, length, boundary
+144. 
+145. 
+146. def encode_multipart(
+147.     values: t.Mapping[str, t.Any], boundary: str | None = None
+148. ) -> tuple[str, bytes]:
+149.     """Like `stream_encode_multipart` but returns a tuple in the form
+150.     (``boundary``, ``data``) where data is bytes.
+151. 
+152.     .. versionchanged:: 3.0
+153.         The ``charset`` parameter was removed.
+154.     """
+155.     stream, length, boundary = stream_encode_multipart(
+156.         values, use_tempfile=False, boundary=boundary
+157.     )
+158.     return boundary, stream.read()
+159. 
+160. 
+161. def _iter_data(data: t.Mapping[str, t.Any]) -> t.Iterator[tuple[str, t.Any]]:
+162.     """Iterate over a mapping that might have a list of values, yielding
+163.     all key, value pairs. Almost like iter_multi_items but only allows
+164.     lists, not tuples, of values so tuples can be used for files.
+165.     """
+166.     if isinstance(data, MultiDict):
+167.         yield from data.items(multi=True)
+168.     else:
+169.         for key, value in data.items():
+170.             if isinstance(value, list):
+171.                 for v in value:
+172.                     yield key, v
+173.             else:
+174.                 yield key, value
+175. 
+176. 
+177. class EnvironBuilder:
+178.     """This class can be used to conveniently create a WSGI environment
+179.     for testing purposes.  It can be used to quickly create WSGI environments
+180.     or request objects from arbitrary data.
+181. 
+182.     The signature of this class is also used in some other places as of
+183.     Werkzeug 0.5 (:func:`create_environ`, :meth:`Response.from_values`,
+184.     :meth:`Client.open`).  Because of this most of the functionality is
+185.     available through the constructor alone.
+186. 
+187.     :param path: the path of the request.  In the WSGI environment this will
+188.                  end up as `PATH_INFO`.  If the `query_string` is not defined
+189.                  and there is a question mark in the `path` everything after
+190.                  it is used as query string.
+191.     :param base_url: the base URL is a URL that is used to extract the WSGI
+192.                      URL scheme, host (server name + server port) and the
+193.                      script root (`SCRIPT_NAME`).
+194.     :param query_string: A :class:`dict` or :class:`.MultiDict` to encode as the
+195.         query string of the URL, which sets :attr:`args`. Or a string, which
+196.         sets :attr:`query_string`, in which case :attr:`args` cannot be used.
+197.     :param method: the HTTP method to use, defaults to `GET`.
+198.     :param content_type: The content type for the request.  As of 0.5 you
+199.                          don't have to provide this when specifying files
+200.                          and form data via `data`.
+201.     :param content_length: The content length for the request.  You don't
+202.                            have to specify this when providing data via
+203.                            `data`.
+204.     :param errors_stream: an optional error stream that is used for
+205.                           `wsgi.errors`.  Defaults to :data:`stderr`.
+206.     :param multithread: controls `wsgi.multithread`.  Defaults to `False`.
+207.     :param multiprocess: controls `wsgi.multiprocess`.  Defaults to `False`.
+208.     :param run_once: controls `wsgi.run_once`.  Defaults to `False`.
+209.     :param headers: an optional list or :class:`Headers` object of headers.
+210.     :param data: A dict of form and file data to encode as the body of the
+211.         request; file values can be an IO object, ``(stream, filename)``,
+212.         ``(stream, filename, content type)``, or :class:`.FileStorage`.
+213.         Alternatively, pass raw bytes to set as :attr:`input_stream`, or an IO
+214.         object to read and set. ``json`` can be used to set JSON data instead.
+215.         ``content_length`` is set automatically.
+216.     :param json: An object to be serialized and assigned to ``data``.
+217.         Defaults the content type to ``"application/json"``.
+218.         Serialized with the function assigned to :attr:`json_dumps`.
+219.     :param environ_base: an optional dict of environment defaults.
+220.     :param environ_overrides: an optional dict of environment overrides.
+221.     :param auth: An authorization object to use for the
+222.         ``Authorization`` header value. A ``(username, password)`` tuple
+223.         is a shortcut for ``Basic`` authorization.
+224.     :param input_stream: An IO object to pass through as the body of the
+225.         request, without reading, which simulates a streaming request. The
+226.         stream is not closed when calling :meth:`.close`, as it must remain open
+227.         to be read in the application.
+228. 
+229.     .. versionchanged:: 3.2
+230.         Can be used as a ``with`` context manager to automatically close
+231. 
+232.     .. versionchanged:: 3.0
+233.         The ``charset`` parameter was removed.
+234. 
+235.     .. versionchanged:: 2.1
+236.         ``CONTENT_TYPE`` and ``CONTENT_LENGTH`` are not duplicated as
+237.         header keys in the environ.
+238. 
+239.     .. versionchanged:: 2.0
+240.         ``REQUEST_URI`` and ``RAW_URI`` is the full raw URI including
+241.         the query string, not only the path.
+242. 
+243.     .. versionchanged:: 2.0
+244.         The default :attr:`request_class` is ``Request`` instead of
+245.         ``BaseRequest``.
+246. 
+247.     .. versionadded:: 2.0
+248.        Added the ``auth`` parameter.
+249. 
+250.     .. versionadded:: 0.15
+251.         The ``json`` param and :meth:`json_dumps` method.
+252. 
+253.     .. versionadded:: 0.15
+254.         The environ has keys ``REQUEST_URI`` and ``RAW_URI`` containing
+255.         the path before percent-decoding. This is not part of the WSGI
+256.         PEP, but many WSGI servers include it.
+257. 
+258.     .. versionchanged:: 0.6
+259.        ``path`` and ``base_url`` can now be unicode strings that are
+260.        encoded with :func:`iri_to_uri`.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wrappers/request.py.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wrappers/request.py (lines 1-220)
+
+<details>
+<summary>220 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. import collections.abc as cabc
+4. import functools
+5. import json
+6. import typing as t
+7. from io import BytesIO
+8. 
+9. from .._internal import _wsgi_decoding_dance
+10. from ..datastructures import CombinedMultiDict
+11. from ..datastructures import EnvironHeaders
+12. from ..datastructures import FileStorage
+13. from ..datastructures import ImmutableMultiDict
+14. from ..datastructures import iter_multi_items
+15. from ..datastructures import MultiDict
+16. from ..exceptions import BadRequest
+17. from ..exceptions import UnsupportedMediaType
+18. from ..formparser import default_stream_factory
+19. from ..formparser import FormDataParser
+20. from ..sansio.request import Request as _SansIORequest
+21. from ..utils import cached_property
+22. from ..utils import environ_property
+23. from ..wsgi import _get_server
+24. from ..wsgi import get_input_stream
+25. 
+26. if t.TYPE_CHECKING:
+27.     import typing_extensions as te
+28.     from _typeshed.wsgi import WSGIApplication
+29.     from _typeshed.wsgi import WSGIEnvironment
+30. 
+31. 
+32. class Request(_SansIORequest):
+33.     """Represents an incoming WSGI HTTP request, with headers and body
+34.     taken from the WSGI environment. Has properties and methods for
+35.     using the functionality defined by various HTTP specs. The data in
+36.     requests object is read-only.
+37. 
+38.     Text data is assumed to use UTF-8 encoding, which should be true for
+39.     the vast majority of modern clients. Using an encoding set by the
+40.     client is unsafe in Python due to extra encodings it provides, such
+41.     as ``zip``. To change the assumed encoding, subclass and replace
+42.     :attr:`charset`.
+43. 
+44.     :param environ: The WSGI environ is generated by the WSGI server and
+45.         contains information about the server configuration and client
+46.         request.
+47.     :param populate_request: Add this request object to the WSGI environ
+48.         as ``environ['werkzeug.request']``. Can be useful when
+49.         debugging.
+50.     :param shallow: Makes reading from :attr:`stream` (and any method
+51.         that would read from it) raise a :exc:`RuntimeError`. Useful to
+52.         prevent consuming the form data in middleware, which would make
+53.         it unavailable to the final application.
+54. 
+55.     .. versionchanged:: 3.0
+56.         The ``charset``, ``url_charset``, and ``encoding_errors`` parameters
+57.         were removed.
+58. 
+59.     .. versionchanged:: 2.1
+60.         Old ``BaseRequest`` and mixin classes were removed.
+61. 
+62.     .. versionchanged:: 2.1
+63.         Remove the ``disable_data_descriptor`` attribute.
+64. 
+65.     .. versionchanged:: 2.0
+66.         Combine ``BaseRequest`` and mixins into a single ``Request``
+67.         class.
+68. 
+69.     .. versionchanged:: 0.5
+70.         Read-only mode is enforced with immutable classes for all data.
+71.     """
+72. 
+73.     #: the maximum content length.  This is forwarded to the form data
+74.     #: parsing function (:func:`parse_form_data`).  When set and the
+75.     #: :attr:`form` or :attr:`files` attribute is accessed and the
+76.     #: parsing fails because more than the specified value is transmitted
+77.     #: a :exc:`~werkzeug.exceptions.RequestEntityTooLarge` exception is raised.
+78.     #:
+79.     #: .. versionadded:: 0.5
+80.     max_content_length: int | None = None
+81. 
+82.     #: the maximum form field size.  This is forwarded to the form data
+83.     #: parsing function (:func:`parse_form_data`).  When set and the
+84.     #: :attr:`form` or :attr:`files` attribute is accessed and the
+85.     #: data in memory for post data is longer than the specified value a
+86.     #: :exc:`~werkzeug.exceptions.RequestEntityTooLarge` exception is raised.
+87.     #:
+88.     #: .. versionchanged:: 3.1
+89.     #:     Defaults to 500kB instead of unlimited.
+90.     #:
+91.     #: .. versionadded:: 0.5
+92.     max_form_memory_size: int | None = 500_000
+93. 
+94.     #: The maximum number of multipart parts to parse, passed to
+95.     #: :attr:`form_data_parser_class`. Parsing form data with more than this
+96.     #: many parts will raise :exc:`~.RequestEntityTooLarge`.
+97.     #:
+98.     #: .. versionadded:: 2.2.3
+99.     max_form_parts = 1000
+100. 
+101.     #: The form data parser that should be used.  Can be replaced to customize
+102.     #: the form date parsing.
+103.     form_data_parser_class: type[FormDataParser] = FormDataParser
+104. 
+105.     #: The WSGI environment containing HTTP headers and information from
+106.     #: the WSGI server.
+107.     environ: WSGIEnvironment
+108. 
+109.     #: Set when creating the request object. If ``True``, reading from
+110.     #: the request body will cause a ``RuntimeException``. Useful to
+111.     #: prevent modifying the stream from middleware.
+112.     shallow: bool
+113. 
+114.     def __init__(
+115.         self,
+116.         environ: WSGIEnvironment,
+117.         populate_request: bool = True,
+118.         shallow: bool = False,
+119.     ) -> None:
+120.         super().__init__(
+121.             method=environ.get("REQUEST_METHOD", "GET"),
+122.             scheme=environ.get("wsgi.url_scheme", "http"),
+123.             server=_get_server(environ),
+124.             root_path=_wsgi_decoding_dance(environ.get("SCRIPT_NAME") or ""),
+125.             path=_wsgi_decoding_dance(environ.get("PATH_INFO") or ""),
+126.             query_string=environ.get("QUERY_STRING", "").encode("latin1"),
+127.             headers=EnvironHeaders(environ),
+128.             remote_addr=environ.get("REMOTE_ADDR"),
+129.         )
+130.         self.environ = environ
+131.         self.shallow = shallow
+132. 
+133.         if populate_request and not shallow:
+134.             self.environ["werkzeug.request"] = self
+135. 
+136.     @classmethod
+137.     def from_values(cls, *args: t.Any, **kwargs: t.Any) -> te.Self:
+138.         """Create a new request object based on the values provided.  If
+139.         environ is given missing values are filled from there.  This method is
+140.         useful for small scripts when you need to simulate a request from an URL.
+141.         Do not use this method for unittesting, there is a full featured client
+142.         object (:class:`Client`) that allows to create multipart requests,
+143.         support for cookies etc.
+144. 
+145.         This accepts the same options as the
+146.         :class:`~werkzeug.test.EnvironBuilder`.
+147. 
+148.         .. versionchanged:: 0.5
+149.            This method now accepts the same arguments as
+150.            :class:`~werkzeug.test.EnvironBuilder`.  Because of this the
+151.            `environ` parameter is now called `environ_overrides`.
+152. 
+153.         :return: request object
+154.         """
+155.         from ..test import EnvironBuilder
+156. 
+157.         with EnvironBuilder(*args, **kwargs) as builder:
+158.             return builder.get_request(cls)  # type: ignore[return-value]
+159. 
+160.     @classmethod
+161.     def application(cls, f: t.Callable[[Request], WSGIApplication]) -> WSGIApplication:
+162.         """Decorate a function as responder that accepts the request as
+163.         the last argument.  This works like the :func:`responder`
+164.         decorator but the function is passed the request object as the
+165.         last argument and the request object will be closed
+166.         automatically::
+167. 
+168.             @Request.application
+169.             def my_wsgi_app(request):
+170.                 return Response('Hello World!')
+171. 
+172.         As of Werkzeug 0.14 HTTP exceptions are automatically caught and
+173.         converted to responses instead of failing.
+174. 
+175.         :param f: the WSGI callable to decorate
+176.         :return: a new WSGI callable
+177.         """
+178.         #: return a callable that wraps the -2nd argument with the request
+179.         #: and calls the function with all the arguments up to that one and
+180.         #: the request.  The return value is then called with the latest
+181.         #: two arguments.  This makes it possible to use this decorator for
+182.         #: both standalone WSGI functions as well as bound methods and
+183.         #: partially applied functions.
+184.         from ..exceptions import HTTPException
+185. 
+186.         @functools.wraps(f)
+187.         def application(*args: t.Any) -> cabc.Iterable[bytes]:
+188.             request = cls(args[-2])
+189.             with request:
+190.                 try:
+191.                     resp = f(*args[:-2] + (request,))
+192.                 except HTTPException as e:
+193.                     resp = t.cast("WSGIApplication", e.get_response(args[-2]))
+194.                 return resp(*args[-2:])
+195. 
+196.         return t.cast("WSGIApplication", application)
+197. 
+198.     def _get_file_stream(
+199.         self,
+200.         total_content_length: int | None,
+201.         content_type: str | None,
+202.         filename: str | None = None,
+203.         content_length: int | None = None,
+204.     ) -> t.IO[bytes]:
+205.         """Called to get a stream for the file upload.
+206. 
+207.         This must provide a file-like class with `read()`, `readline()`
+208.         and `seek()` methods that is both writeable and readable.
+209. 
+210.         The default implementation returns a temporary file if the total
+211.         content length is higher than 500KB.  Because many browsers do not
+212.         provide a content length for the files only the total content
+213.         length matters.
+214. 
+215.         :param total_content_length: the total content length of all the
+216.                                      data in the request combined.  This value
+217.                                      is guaranteed to be there.
+218.         :param content_type: the mimetype of the uploaded file.
+219.         :param filename: the filename of the uploaded file.  May be `None`.
+220.         :param content_length: the length of this file.  This value is usually
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 29s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "def _wsgi_decoding_dance|def _wsgi_encoding_dance|_wsgi_decoding_dance\\(",
+  "path": "/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 50
+}
+```
+
+</details>
+
+<details>
+<summary>8 lines</summary>
+
+```
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/_internal.py:29:def _wsgi_decoding_dance(s: str, charset: str = "utf-8") -> str:
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/_internal.py:33:def _wsgi_encoding_dance(s: str) -> str:
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py:391:            "path": _wsgi_decoding_dance(environ["PATH_INFO"]),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py:395:                _wsgi_decoding_dance(environ["SCRIPT_NAME"]),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py:397:            "query_string": _wsgi_decoding_dance(environ["QUERY_STRING"]),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/routing/map.py:413:        return _wsgi_decoding_dance(val)
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wrappers/request.py:124:            root_path=_wsgi_decoding_dance(environ.get("SCRIPT_NAME") or ""),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wrappers/request.py:125:            path=_wsgi_decoding_dance(environ.get("PATH_INFO") or ""),
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 29s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/_internal.py.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/_internal.py (lines 1-120)
+
+<details>
+<summary>120 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. import logging
+4. import re
+5. import sys
+6. import typing as t
+7. from datetime import datetime
+8. from datetime import timezone
+9. 
+10. if t.TYPE_CHECKING:
+11.     from _typeshed.wsgi import WSGIEnvironment
+12. 
+13.     from .wrappers.request import Request
+14. 
+15. _logger: logging.Logger | None = None
+16. 
+17. 
+18. class _Missing:
+19.     def __repr__(self) -> str:
+20.         return "no value"
+21. 
+22.     def __reduce__(self) -> str:
+23.         return "_missing"
+24. 
+25. 
+26. _missing = _Missing()
+27. 
+28. 
+29. def _wsgi_decoding_dance(s: str, charset: str = "utf-8") -> str:
+30.     return s.encode(charset).decode(errors="replace")
+31. 
+32. 
+33. def _wsgi_encoding_dance(s: str) -> str:
+34.     return s.encode().decode("latin1")
+35. 
+36. 
+37. def _get_environ(obj: WSGIEnvironment | Request) -> WSGIEnvironment:
+38.     env = getattr(obj, "environ", obj)
+39.     assert isinstance(env, dict), (
+40.         f"{type(obj).__name__!r} is not a WSGI environment (has to be a dict)"
+41.     )
+42.     return env
+43. 
+44. 
+45. def _has_level_handler(logger: logging.Logger) -> bool:
+46.     """Check if there is a handler in the logging chain that will handle
+47.     the given logger's effective level.
+48.     """
+49.     level = logger.getEffectiveLevel()
+50.     current = logger
+51. 
+52.     while current:
+53.         if any(handler.level <= level for handler in current.handlers):
+54.             return True
+55. 
+56.         if not current.propagate:
+57.             break
+58. 
+59.         current = current.parent  # type: ignore
+60. 
+61.     return False
+62. 
+63. 
+64. class _ColorStreamHandler(logging.StreamHandler):  # type: ignore[type-arg]
+65.     """On Windows, wrap stream with Colorama for ANSI style support."""
+66. 
+67.     def __init__(self) -> None:
+68.         try:
+69.             import colorama
+70.         except ImportError:
+71.             stream = None
+72.         else:
+73.             stream = colorama.AnsiToWin32(sys.stderr)
+74. 
+75.         super().__init__(stream)
+76. 
+77. 
+78. def _log(type: str, message: str, *args: t.Any, **kwargs: t.Any) -> None:
+79.     """Log a message to the 'werkzeug' logger.
+80. 
+81.     The logger is created the first time it is needed. If there is no
+82.     level set, it is set to :data:`logging.INFO`. If there is no handler
+83.     for the logger's effective level, a :class:`logging.StreamHandler`
+84.     is added.
+85.     """
+86.     global _logger
+87. 
+88.     if _logger is None:
+89.         _logger = logging.getLogger("werkzeug")
+90. 
+91.         if _logger.level == logging.NOTSET:
+92.             _logger.setLevel(logging.INFO)
+93. 
+94.         if not _has_level_handler(_logger):
+95.             _logger.addHandler(_ColorStreamHandler())
+96. 
+97.     getattr(_logger, type)(message.rstrip(), *args, **kwargs)
+98. 
+99. 
+100. @t.overload
+101. def _dt_as_utc(dt: None) -> None: ...
+102. 
+103. 
+104. @t.overload
+105. def _dt_as_utc(dt: datetime) -> datetime: ...
+106. 
+107. 
+108. def _dt_as_utc(dt: datetime | None) -> datetime | None:
+109.     if dt is None:
+110.         return dt
+111. 
+112.     if dt.tzinfo is None:
+113.         return dt.replace(tzinfo=timezone.utc)
+114.     elif dt.tzinfo != timezone.utc:
+115.         return dt.astimezone(timezone.utc)
+116. 
+117.     return dt
+118. 
+119. 
+120. _TAccessorValue = t.TypeVar("_TAccessorValue")
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### 💬 Copilot
+
+The root cause looks straightforward: the helper that restores WSGI “latin1-surrogate” strings back to text is using the target charset for the *encode* step, which preserves mojibake instead of recovering the original bytes. I’m tracing the write-path too so I can keep the pair consistent.
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "_wsgi_encoding_dance\\(|_wsgi_decoding_dance\\(",
+  "path": "/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 100
+}
+```
+
+</details>
+
+<details>
+<summary>15 lines</summary>
+
+```
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py:391:            "path": _wsgi_decoding_dance(environ["PATH_INFO"]),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py:395:                _wsgi_decoding_dance(environ["SCRIPT_NAME"]),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py:397:            "query_string": _wsgi_decoding_dance(environ["QUERY_STRING"]),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py:706:            return _wsgi_encoding_dance(unquote(x))
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py:708:        raw_uri = _wsgi_encoding_dance(self.request_uri)
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py:714:                "QUERY_STRING": _wsgi_encoding_dance(self.query_string),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/_internal.py:29:def _wsgi_decoding_dance(s: str, charset: str = "utf-8") -> str:
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/_internal.py:33:def _wsgi_encoding_dance(s: str) -> str:
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/serving.py:199:            "PATH_INFO": _wsgi_encoding_dance(path_info),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/serving.py:200:            "QUERY_STRING": _wsgi_encoding_dance(request_url.query),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/serving.py:202:            "REQUEST_URI": _wsgi_encoding_dance(self.path),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/serving.py:204:            "RAW_URI": _wsgi_encoding_dance(self.path),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/routing/map.py:413:        return _wsgi_decoding_dance(val)
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wrappers/request.py:124:            root_path=_wsgi_decoding_dance(environ.get("SCRIPT_NAME") or ""),
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wrappers/request.py:125:            path=_wsgi_decoding_dance(environ.get("PATH_INFO") or ""),
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py (lines 340-430)
+
+<details>
+<summary>91 lines</summary>
+
+```
+340.         if auth is not None:
+341.             if isinstance(auth, tuple):
+342.                 auth = Authorization(
+343.                     "basic", {"username": auth[0], "password": auth[1]}
+344.                 )
+345. 
+346.             self.headers.set("Authorization", auth.to_header())
+347. 
+348.         if json is not None:
+349.             if data is not None:
+350.                 raise TypeError("can't provide both json and data")
+351. 
+352.             data = self.json_dumps(json)
+353. 
+354.             if self.content_type is None:
+355.                 self.content_type = "application/json"
+356. 
+357.         if data:
+358.             if input_stream is not None:
+359.                 raise TypeError("can't provide input stream and data")
+360.             if hasattr(data, "read"):
+361.                 data = data.read()
+362.             if isinstance(data, str):
+363.                 data = data.encode()
+364.             if isinstance(data, bytes):
+365.                 self.input_stream = BytesIO(data)
+366.                 if self.content_length is None:
+367.                     self.content_length = len(data)
+368.             else:
+369.                 for key, value in _iter_data(data):
+370.                     if isinstance(value, (tuple, dict)) or hasattr(value, "read"):
+371.                         self._add_file_from_data(key, value)
+372.                     else:
+373.                         self.form.setlistdefault(key).append(value)
+374. 
+375.         if mimetype is not None:
+376.             self.mimetype = mimetype
+377. 
+378.     @classmethod
+379.     def from_environ(cls, environ: WSGIEnvironment, **kwargs: t.Any) -> te.Self:
+380.         """Turn an environ dict back into a builder. Any extra kwargs
+381.         override the args extracted from the environ.
+382. 
+383.         .. versionchanged:: 2.0
+384.             Path and query values are passed through the WSGI decoding
+385.             dance to avoid double encoding.
+386. 
+387.         .. versionadded:: 0.15
+388.         """
+389.         headers = Headers(EnvironHeaders(environ))
+390.         out = {
+391.             "path": _wsgi_decoding_dance(environ["PATH_INFO"]),
+392.             "base_url": cls._make_base_url(
+393.                 environ["wsgi.url_scheme"],
+394.                 headers.pop("Host"),
+395.                 _wsgi_decoding_dance(environ["SCRIPT_NAME"]),
+396.             ),
+397.             "query_string": _wsgi_decoding_dance(environ["QUERY_STRING"]),
+398.             "method": environ["REQUEST_METHOD"],
+399.             "input_stream": environ["wsgi.input"],
+400.             "content_type": headers.pop("Content-Type", None),
+401.             "content_length": headers.pop("Content-Length", None),
+402.             "errors_stream": environ["wsgi.errors"],
+403.             "multithread": environ["wsgi.multithread"],
+404.             "multiprocess": environ["wsgi.multiprocess"],
+405.             "run_once": environ["wsgi.run_once"],
+406.             "headers": headers,
+407.         }
+408.         out.update(kwargs)
+409.         return cls(**out)
+410. 
+411.     def _add_file_from_data(
+412.         self,
+413.         key: str,
+414.         value: (t.IO[bytes] | tuple[t.IO[bytes], str] | tuple[t.IO[bytes], str, str]),
+415.     ) -> None:
+416.         """Called in the EnvironBuilder to add files from the data dict."""
+417.         if isinstance(value, tuple):
+418.             self.files.add_file(key, *value)
+419.         else:
+420.             self.files.add_file(key, value)
+421. 
+422.     @staticmethod
+423.     def _make_base_url(scheme: str, host: str, script_root: str) -> str:
+424.         return urlunsplit((scheme, host, script_root, "", "")).rstrip("/") + "/"
+425. 
+426.     @property
+427.     def base_url(self) -> str:
+428.         """The base URL is used to extract the URL scheme, host name,
+429.         port, and root path.
+430.         """
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wsgi.py.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/wsgi.py (lines 210-250)
+
+<details>
+<summary>41 lines</summary>
+
+```
+210. 
+211. def get_path_info(environ: WSGIEnvironment) -> str:
+212.     """Return ``PATH_INFO`` from  the WSGI environment.
+213. 
+214.     :param environ: WSGI environment to get the path from.
+215. 
+216.     .. versionchanged:: 3.0
+217.         The ``charset`` and ``errors`` parameters were removed.
+218. 
+219.     .. versionadded:: 0.9
+220.     """
+221.     path: bytes = environ.get("PATH_INFO", "").encode("latin1")
+222.     return path.decode(errors="replace")
+223. 
+224. 
+225. class ClosingIterator:
+226.     """The WSGI specification requires that all middlewares and gateways
+227.     respect the `close` callback of the iterable returned by the application.
+228.     Because it is useful to add another close action to a returned iterable
+229.     and adding a custom iterable is a boring task this class can be used for
+230.     that::
+231. 
+232.         return ClosingIterator(app(environ, start_response), [cleanup_session,
+233.                                                               cleanup_locals])
+234. 
+235.     If there is just one close function it can be passed instead of the list.
+236. 
+237.     A closing iterator is not needed if the application uses response objects
+238.     and finishes the processing if the response is started::
+239. 
+240.         try:
+241.             return response(environ, start_response)
+242.         finally:
+243.             cleanup_session()
+244.             cleanup_locals()
+245.     """
+246. 
+247.     def __init__(
+248.         self,
+249.         iterable: t.Iterable[bytes],
+250.         callbacks: None
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 48s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/test.py (lines 680-725)
+
+<details>
+<summary>46 lines</summary>
+
+```
+680.         mimetype = self.mimetype
+681.         content_type = self.content_type
+682. 
+683.         if input_stream is not None:
+684.             start_pos = input_stream.tell()
+685.             input_stream.seek(0, 2)
+686.             end_pos = input_stream.tell()
+687.             input_stream.seek(start_pos)
+688.             content_length = end_pos - start_pos
+689.         elif mimetype == "multipart/form-data":
+690.             input_stream, content_length, boundary = stream_encode_multipart(
+691.                 CombinedMultiDict([self.form, self.files])
+692.             )
+693.             content_type = f'{mimetype}; boundary="{boundary}"'
+694.         elif mimetype == "application/x-www-form-urlencoded":
+695.             form_encoded = _urlencode(self.form).encode("ascii")
+696.             content_length = len(form_encoded)
+697.             input_stream = BytesIO(form_encoded)
+698.         else:
+699.             input_stream = BytesIO()
+700. 
+701.         result: WSGIEnvironment = {}
+702.         if self.environ_base:
+703.             result.update(self.environ_base)
+704. 
+705.         def _path_encode(x: str) -> str:
+706.             return _wsgi_encoding_dance(unquote(x))
+707. 
+708.         raw_uri = _wsgi_encoding_dance(self.request_uri)
+709.         result.update(
+710.             {
+711.                 "REQUEST_METHOD": self.method,
+712.                 "SCRIPT_NAME": _path_encode(self.script_root),
+713.                 "PATH_INFO": _path_encode(self.path),
+714.                 "QUERY_STRING": _wsgi_encoding_dance(self.query_string),
+715.                 # Non-standard, added by mod_wsgi, uWSGI
+716.                 "REQUEST_URI": raw_uri,
+717.                 # Non-standard, added by gunicorn
+718.                 "RAW_URI": raw_uri,
+719.                 "SERVER_NAME": self.server_name,
+720.                 "SERVER_PORT": str(self.server_port),
+721.                 "HTTP_HOST": self.host,
+722.                 "SERVER_PROTOCOL": self.server_protocol,
+723.                 "wsgi.version": self.wsgi_version,
+724.                 "wsgi.url_scheme": self.url_scheme,
+725.                 "wsgi.input": input_stream,
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 48s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/serving.py.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/serving.py (lines 180-215)
+
+<details>
+<summary>36 lines</summary>
+
+```
+180.         if not request_url.scheme and request_url.netloc:
+181.             path_info = f"/{request_url.netloc}{request_url.path}"
+182.         else:
+183.             path_info = request_url.path
+184. 
+185.         path_info = unquote(path_info)
+186. 
+187.         environ: WSGIEnvironment = {
+188.             "wsgi.version": (1, 0),
+189.             "wsgi.url_scheme": url_scheme,
+190.             "wsgi.input": self.rfile,
+191.             "wsgi.errors": sys.stderr,
+192.             "wsgi.multithread": self.server.multithread,
+193.             "wsgi.multiprocess": self.server.multiprocess,
+194.             "wsgi.run_once": False,
+195.             "werkzeug.socket": self.connection,
+196.             "SERVER_SOFTWARE": self.server_version,
+197.             "REQUEST_METHOD": self.command,
+198.             "SCRIPT_NAME": "",
+199.             "PATH_INFO": _wsgi_encoding_dance(path_info),
+200.             "QUERY_STRING": _wsgi_encoding_dance(request_url.query),
+201.             # Non-standard, added by mod_wsgi, uWSGI
+202.             "REQUEST_URI": _wsgi_encoding_dance(self.path),
+203.             # Non-standard, added by gunicorn
+204.             "RAW_URI": _wsgi_encoding_dance(self.path),
+205.             "REMOTE_ADDR": self.address_string(),
+206.             "REMOTE_PORT": self.port_integer(),
+207.             "SERVER_NAME": self.server.server_address[0],
+208.             "SERVER_PORT": str(self.server.server_address[1]),
+209.             "SERVER_PROTOCOL": self.request_version,
+210.         }
+211. 
+212.         for key, value in self.headers.items():
+213.             if "_" in key:
+214.                 continue
+215.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### 💬 Copilot
+
+I’ve narrowed it to a single shared helper used by routing, request objects, and test environ round-trips. I’m running the targeted suite before patching so I can confirm the failure mode and keep the fix tight.
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `bash`
+
+**Run targeted pytest baseline**
+
+$ docker exec bugbash-c690c3c8 bash -lc 'cd /repo && python3 -m pytest tests/test_routing.py::TestDefaultSubdomain::test_match_args tests/test_routing.py::TestSubdomainMatching::test_match_args tests/test_test.py::test_builder_from_environ tests/test_test.py::test_correct_encoding tests/test_wrappers.py::test_request_repr -xvs'
+
+<details>
+<summary>31 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.12.1
+collecting ... collected 5 items
+
+tests/test_routing.py::TestDefaultSubdomain::test_match_args FAILED
+
+=================================== FAILURES ===================================
+_____________________ TestDefaultSubdomain.test_match_args _____________________
+
+self = <test_routing.TestDefaultSubdomain object at 0x7efad8b641c0>
+
+    def test_match_args(self) -> None:
+        endpoint, args = self._match("/道具", base_url="jp.app.test")
+        assert endpoint == "lookup"
+>       assert args == {"lang": "jp", "word": "道具"}
+E       AssertionError: assert {'lang': 'jp'...81\x93å\x85·'} == {'lang': 'jp', 'word': '道具'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'word': 'é\x81\x93å\x85·'} != {'word': '道具'}
+E         
+E         Full diff:
+E           {...
+E         
+E         ...Full output truncated (5 lines hidden), use '-vv' to show
+
+tests/test_routing.py:1319: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_routing.py::TestDefaultSubdomain::test_match_args - Asserti...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.72s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 14s</sub>
+
+### 💬 Copilot
+
+The failure matches the issue exactly, and it points to one bad round-trip helper rather than routing logic itself. I’m patching that shared decode path now.
+
+---
+
+<sub>⏱️ 1m 14s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/_internal.py\n@@\n def _wsgi_decoding_dance(s: str, charset: str = \"utf-8\") -> str:\n-    return s.encode(charset).decode(errors=\"replace\")\n+    return s.encode(\"latin1\").decode(charset, errors=\"replace\")\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo/src/werkzeug/_internal.py
+```
+
+
+---
+
+<sub>⏱️ 1m 19s</sub>
+
+### ✅ `bash`
+
+**Run targeted pytest after fix**
+
+$ docker exec bugbash-c690c3c8 bash -lc 'cd /repo && python3 -m pytest tests/test_routing.py::TestDefaultSubdomain::test_match_args tests/test_routing.py::TestSubdomainMatching::test_match_args tests/test_test.py::test_builder_from_environ tests/test_test.py::test_correct_encoding tests/test_wrappers.py::test_request_repr -xvs'
+
+<details>
+<summary>14 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.12.1
+collecting ... collected 5 items
+
+tests/test_routing.py::TestDefaultSubdomain::test_match_args PASSED
+tests/test_routing.py::TestSubdomainMatching::test_match_args PASSED
+tests/test_test.py::test_builder_from_environ PASSED
+tests/test_test.py::test_correct_encoding PASSED
+tests/test_wrappers.py::test_request_repr PASSED
+
+============================== 5 passed in 0.12s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### 💬 Copilot
+
+The targeted cases are green now. I’m grabbing the final diff so the patch is explicit and limited to the shared WSGI decode helper.
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### ✅ `bash`
+
+**Show final git diff**
+
+$ cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_gpt-5.4_5o7tcepw/repo && git --no-pager diff
+
+<details>
+<summary>10 lines</summary>
+
+```diff
+diff --git a/src/werkzeug/_internal.py b/src/werkzeug/_internal.py
+index 1d56bce..fa22ee2 100644
+--- a/src/werkzeug/_internal.py
++++ b/src/werkzeug/_internal.py
+@@ -27,7 +27,7 @@ _missing = _Missing()
+ 
+ 
+ def _wsgi_decoding_dance(s: str, charset: str = "utf-8") -> str:
+-    return s.encode(charset).decode(errors="replace")
++    return s.encode("latin1").decode(charset, errors="replace")
+ 
+ 
+ def _wsgi_encoding_dance(s: str) -> str:
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 44s</sub>
+
+### 💬 Copilot
+
+Fixed the mojibake regression by correcting Werkzeug’s shared WSGI decode helper in `src/werkzeug/_internal.py`. It now reverses the WSGI latin1 transport correctly—`encode("latin1").decode("utf-8", errors="replace")`—so routed path arguments like `/道具` and other non-ASCII segments are restored to proper Unicode instead of garbled text.
+
+**Patch**
+```diff
+diff --git a/src/werkzeug/_internal.py b/src/werkzeug/_internal.py
+index 1d56bce..fa22ee2 100644
+--- a/src/werkzeug/_internal.py
++++ b/src/werkzeug/_internal.py
+@@ -27,7 +27,7 @@ _missing = _Missing()
+ 
+ 
+ def _wsgi_decoding_dance(s: str, charset: str = "utf-8") -\> str:
+-    return s.encode(charset).decode(errors="replace")
++    return s.encode("latin1").decode(charset, errors="replace")
+ 
+ 
+ def _wsgi_encoding_dance(s: str) -\> str:
+```
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
