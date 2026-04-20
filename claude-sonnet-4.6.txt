@@ -1,0 +1,531 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `a604f95b-96a0-4c08-a6b8-ed8c4140168c`  
+> - **Started:** 4/20/2026, 7:44:32 AM  
+> - **Duration:** 1m 26s  
+> - **Exported:** 4/20/2026, 7:45:59 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_5f8b5cd5.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_5f8b5cd5.txt.**
+
+/tmp/prompt_5f8b5cd5.txt
+
+<details>
+<summary>65 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pallets/werkzeug
+7. - Local repo: /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo  (read & edit files here)
+8. - Docker container: bugbash-c6dfb178  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Non-ASCII URL paths are garbled after upgrading to latest version
+12. 
+13. Hi, I just upgraded werkzeug to the latest development version and my application that serves content with Japanese, Chinese, and other non-Latin URLs is now completely broken.
+14. 
+15. ### What I'm seeing
+16. 
+17. I have routes that use non-ASCII characters in the URL path, for example paths with Japanese text like `/道具` or `/ユーザー`. After the upgrade, the routing still matches the correct endpoint, but the captured arguments are coming through as mojibake — the text looks like garbled Latin characters instead of the original CJK characters. Something like `é\x81\x93å\x85·` instead of `道具`.
+18. 
+19. This affects any URL that contains characters outside basic ASCII. European accented characters like `ä`, `ö`, `ü` in paths also seem affected.
+20. 
+21. ### What I was doing
+22. 
+23. I have a pretty standard werkzeug routing setup with a `Map` and `Rule` objects, using `bind_to_environ` to match incoming requests. The routes use converters to capture path segments, and some of those segments contain Unicode text. This all worked perfectly before the upgrade.
+24. 
+25. I'm running this behind Gunicorn on Ubuntu 22.04, Python 3.11.
+26. 
+27. ### What I expected
+28. 
+29. The matched arguments should contain the correct Unicode characters, same as before the upgrade. My templates render these values directly and now they show garbage characters to users instead of proper text.
+30. 
+31. ### What I think might be going on
+32. 
+33. I'm not totally sure, but maybe something changed with how the WSGI layer handles encoding? I've seen similar issues before when there's a mismatch between what encoding the server uses and what the framework expects. Could it be related to a Python version thing, or maybe some new charset configuration that changed the default? My `LANG` environment variable is set to `en_US.UTF-8` and I haven't changed anything on the server side.
+34. 
+35. This is pretty urgent for us since our entire site serves content in Japanese and Korean and all the URLs are broken right now. Users are seeing garbled text everywhere.
+36. 
+37. Thanks for looking into this!
+38. 
+39. ## Setup (if needed)
+40. ```bash
+41. docker exec bugbash-c6dfb178 bash -c "cd /repo && pip install -e '.[dev]'"
+42. ```
+43. 
+44. ## Testing
+45. Files are bind-mounted — edits in /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo are immediately visible
+46. in the container. No sync step is needed.
+47. ```bash
+48. docker exec bugbash-c6dfb178 bash -c "cd /repo && python3 -m pytest tests/test_routing.py::TestDefaultSubdomain::test_match_args tests/test_routing.py::TestSubdomainMatching::test_match_args tests/test_test.py::test_builder_from_environ tests/test_test.py::test_correct_encoding tests/test_wrappers.py::test_request_repr -xvs"
+49. ```
+50. 
+51. ## Workflow
+52. 1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo.
+53.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+54. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+55. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo.
+56. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+57.    docker exec bugbash-c6dfb178 bash -c "cd /repo && python3 -m pytest tests/test_routing.py::TestDefaultSubdomain::test_match_args tests/test_routing.py::TestSubdomainMatching::test_match_args tests/test_test.py::test_builder_from_environ tests/test_test.py::test_correct_encoding tests/test_wrappers.py::test_request_repr -xvs"
+58. 5. **Iterate** until all tests pass.
+59. 6. **Final Patch**: Run `cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo && git diff` to output the final patch.
+60. 
+61. IMPORTANT:
+62. - Only modify files necessary to fix the bug.
+63. - Do NOT refactor or change unrelated code.
+64. - Ensure ALL existing tests still pass.
+65.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 10s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src
+
+```
+werkzeug
+```
+
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### ✅ `bash`
+
+**Get recent commits**
+
+$ cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo && git log --oneline -10
+
+```
+6e7650d (HEAD -> main) Buggy baseline (mutation applied)
+600caac Initial commit
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 16s</sub>
+
+### ✅ `bash`
+
+**See what changed in buggy commit**
+
+$ cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo && git diff HEAD~1 HEAD --stat
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `bash`
+
+**See buggy commit changes**
+
+$ cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo && git show HEAD --stat
+
+<details>
+<summary>5 lines</summary>
+
+```
+commit 6e7650dd274374bcdc3db29dc057ee3bf50c674b (HEAD -> main)
+Author: Copilot CLI <copilot-cli@github.com>
+Date:   Mon Apr 20 07:44:10 2026 +0000
+
+    Buggy baseline (mutation applied)
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 23s</sub>
+
+### ✅ `bash`
+
+**See full diff of buggy commit**
+
+$ cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo && git show HEAD
+
+<details>
+<summary>5 lines</summary>
+
+```
+commit 6e7650dd274374bcdc3db29dc057ee3bf50c674b (HEAD -> main)
+Author: Copilot CLI <copilot-cli@github.com>
+Date:   Mon Apr 20 07:44:10 2026 +0000
+
+    Buggy baseline (mutation applied)
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug
+
+<details>
+<summary>22 lines</summary>
+
+```
+__init__.py
+_internal.py
+_reloader.py
+datastructures
+debug
+exceptions.py
+formparser.py
+http.py
+local.py
+middleware
+py.typed
+routing
+sansio
+security.py
+serving.py
+test.py
+testapp.py
+urls.py
+user_agent.py
+utils.py
+wrappers
+wsgi.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug**
+
+"charset|encoding|latin|utf.?8|decode|wsgi_decod" (/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug)
+
+<details>
+<summary>28 matches</summary>
+
+```
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/http.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/utils.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/_internal.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/test.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/exceptions.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/wsgi.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/urls.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/formparser.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/sansio/response.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/sansio/multipart.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/sansio/http.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/sansio/request.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/sansio/utils.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/debug/repr.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/middleware/http_proxy.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/debug/__init__.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/serving.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/datastructures/auth.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/middleware/shared_data.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/datastructures/accept.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/datastructures/file_storage.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/routing/converters.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/routing/rules.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/routing/matcher.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/routing/map.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/wrappers/response.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/wrappers/request.py
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/datastructures/headers.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 39s</sub>
+
+### ✅ `bash`
+
+**Search encoding in wsgi.py**
+
+$ cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo && grep -n "wsgi_decod\|latin\|charset\|encoding" src/werkzeug/wsgi.py | head -40
+
+<details>
+<summary>6 lines</summary>
+
+```
+64:                parts["query_string"] = environ.get("QUERY_STRING", "").encode("latin1")
+139:        http_transfer_encoding=environ.get("HTTP_TRANSFER_ENCODING"),
+195:            # does not handle buffering except for chunked encoding.
+217:        The ``charset`` and ``errors`` parameters were removed.
+221:    path: bytes = environ.get("PATH_INFO", "").encode("latin1")
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 39s</sub>
+
+### ✅ `bash`
+
+**Search encoding in sansio/utils.py**
+
+$ cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo && grep -n "wsgi_decod\|latin\|charset\|encoding\|decode" src/werkzeug/sansio/utils.py
+
+<details>
+<summary>6 lines</summary>
+
+```
+69:            ref = ref.partition(":")[0].encode("idna").decode("ascii")
+204:    http_transfer_encoding: str | None = None,
+211:    :param http_transfer_encoding: The Transfer-Encoding HTTP header.
+216:        http_transfer_encoding is not None
+217:        and "chunked" in parse_set_header(http_transfer_encoding)
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 39s</sub>
+
+### ✅ `bash`
+
+**Search encoding in routing/map.py**
+
+$ cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo && grep -n "wsgi_decod\|latin\|charset\|encoding" src/werkzeug/routing/map.py | head -30
+
+```
+11:from .._internal import _wsgi_decoding_dance
+78:        The ``charset`` and ``encoding_errors`` parameters were removed.
+87:        The ``encoding_errors`` and ``host_matching`` parameters were added.
+413:        return _wsgi_decoding_dance(val)
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `bash`
+
+**Find wsgi_decoding_dance function**
+
+$ cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo && cat src/werkzeug/_internal.py | grep -n "wsgi_decod\|latin\|encode\|decode" | head -30
+
+```
+29:def _wsgi_decoding_dance(s: str, charset: str = "utf-8") -> str:
+30:    return s.encode(charset).decode(errors="replace")
+34:    return s.encode().decode("latin1")
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 51s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/_internal.py.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/_internal.py (lines 25-45)
+
+<details>
+<summary>21 lines</summary>
+
+```
+25. 
+26. _missing = _Missing()
+27. 
+28. 
+29. def _wsgi_decoding_dance(s: str, charset: str = "utf-8") -> str:
+30.     return s.encode(charset).decode(errors="replace")
+31. 
+32. 
+33. def _wsgi_encoding_dance(s: str) -> str:
+34.     return s.encode().decode("latin1")
+35. 
+36. 
+37. def _get_environ(obj: WSGIEnvironment | Request) -> WSGIEnvironment:
+38.     env = getattr(obj, "environ", obj)
+39.     assert isinstance(env, dict), (
+40.         f"{type(obj).__name__!r} is not a WSGI environment (has to be a dict)"
+41.     )
+42.     return env
+43. 
+44. 
+45. def _has_level_handler(logger: logging.Logger) -> bool:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### 💬 Copilot
+
+Found the bug. The `_wsgi_decoding_dance` function is wrong. WSGI servers send UTF-8 encoded bytes but interpret them as latin-1 characters, so to recover the original Unicode, you need to:
+1. Encode back to bytes using `latin1` 
+2. Decode using `charset` (utf-8)
+
+The current code does the opposite: encodes as utf-8 then decodes without latin1 step.
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/_internal.py.**
+
+/tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/_internal.py
+
+```
+File /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo/src/werkzeug/_internal.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 1m 11s</sub>
+
+### ✅ `bash`
+
+**Run tests to validate fix**
+
+$ docker exec bugbash-c6dfb178 bash -c "cd /repo && python3 -m pytest tests/test_routing.py::TestDefaultSubdomain::test_match_args tests/test_routing.py::TestSubdomainMatching::test_match_args tests/test_test.py::test_builder_from_environ tests/test_test.py::test_correct_encoding tests/test_wrappers.py::test_request_repr -xvs 2>&1 | tail -30"
+
+<details>
+<summary>14 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.12.1
+collecting ... collected 5 items
+
+tests/test_routing.py::TestDefaultSubdomain::test_match_args PASSED
+tests/test_routing.py::TestSubdomainMatching::test_match_args PASSED
+tests/test_test.py::test_builder_from_environ PASSED
+tests/test_test.py::test_correct_encoding PASSED
+tests/test_wrappers.py::test_request_repr PASSED
+
+============================== 5 passed in 0.67s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 16s</sub>
+
+### 💬 Copilot
+
+All 5 tests pass. Let me show the final diff:
+
+---
+
+<sub>⏱️ 1m 17s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_feature-werkzeug-charset_wsgi_decoding-data_handling-b47ebcb4_claude-sonnet-4.6_7ulsg7yi/repo && git diff
+
+<details>
+<summary>10 lines</summary>
+
+```diff
+diff --git a/src/werkzeug/_internal.py b/src/werkzeug/_internal.py
+index 1d56bce..428a7ae 100644
+--- a/src/werkzeug/_internal.py
++++ b/src/werkzeug/_internal.py
+@@ -27,7 +27,7 @@ _missing = _Missing()
+ 
+ 
+ def _wsgi_decoding_dance(s: str, charset: str = "utf-8") -> str:
+-    return s.encode(charset).decode(errors="replace")
++    return s.encode("latin1").decode(charset)
+ 
+ 
+ def _wsgi_encoding_dance(s: str) -> str:
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 26s</sub>
+
+### 💬 Copilot
+
+**Root cause**: The `_wsgi_decoding_dance` function in `_internal.py` had the encoding steps backwards. 
+
+WSGI servers encode Unicode URLs as UTF-8 bytes but pass them as latin-1 strings (each byte becomes one character). To reverse this "dance":
+1. **Correct**: `s.encode("latin1").decode(charset)` — re-encode as latin-1 to get the raw bytes back, then decode as UTF-8
+2. **Broken**: `s.encode(charset).decode(errors="replace")` — encodes as UTF-8 (mangling the bytes) then decodes back with replacements, corrupting non-ASCII characters
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
