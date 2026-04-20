@@ -27,7 +27,7 @@ _missing = _Missing()
 
 
 def _wsgi_decoding_dance(s: str, charset: str = "utf-8") -> str:
-    return s.encode(charset).decode(errors="replace")
+    return s.encode("latin1").decode(charset)
 
 
 def _wsgi_encoding_dance(s: str) -> str:
